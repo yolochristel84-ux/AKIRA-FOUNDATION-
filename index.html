@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKIRA FOUNDATION - Suivi des frais scolaires</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#0b2a5b;--navy2:#143d80;--yellow:#ffc20e;--bg:#f3f5fa;--text:#1d2a44;--muted:#6b7a99;--ok:#1e9e5a;--bad:#d64545;--line:#e3e8f2}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:'Roboto',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+h1,h2,h3{margin:0}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--yellow);color:var(--navy);border:0;padding:10px 18px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.3px;border-radius:3px}
+.btn:hover{filter:brightness(.95)}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.btn.small{padding:6px 10px;font-size:11px}
+.btn.danger{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+.btn.wa{background:#25d366;color:#fff}
+input,select,textarea{font-family:inherit;font-size:14px;padding:10px;border:1px solid #cdd5e5;border-radius:3px;background:#fff;color:var(--text);width:100%}
+textarea{min-height:120px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.3px}
+
+/* Connexion */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--navy),var(--navy2));padding:20px}
+.login .box{background:#fff;max-width:420px;width:100%;padding:34px;border-radius:6px;border-top:5px solid var(--yellow)}
+.login p{color:var(--muted)}
+.msg{margin-top:12px;font-size:14px}
+
+/* Bandeau haut */
+.topbar{background:var(--navy);color:#fff;font-size:13px;padding:8px 24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.topbar a{color:var(--yellow);cursor:pointer;text-decoration:none;font-weight:500}
+.nav{background:#fff;display:flex;align-items:center;gap:24px;padding:0 24px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;color:var(--navy);font-size:20px;padding:12px 0;letter-spacing:.5px}
+.logo .rond{width:40px;height:40px;border-radius:50%;background:var(--navy);display:grid;place-items:center}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:22px 14px;font-weight:500;font-size:14px;color:var(--text)}
+.tab.actif{border-bottom-color:var(--yellow);color:var(--navy);font-weight:700}
+
+/* Hero */
+.hero{background:linear-gradient(110deg,rgba(11,42,91,.97) 40%,rgba(20,61,128,.88)),repeating-linear-gradient(45deg,#0b2a5b,#0b2a5b 14px,#0d3068 14px,#0d3068 28px);color:#fff;padding:54px 24px 90px;position:relative;overflow:hidden}
+.hero .in{max-width:1100px;margin:0 auto;position:relative;z-index:1}
+.hero h1{font-size:38px;font-weight:700;line-height:1.15;max-width:520px}
+.hero p{max-width:460px;opacity:.9;margin:14px 0 22px}
+.hero .cap{position:absolute;right:6%;top:50%;transform:translateY(-50%);opacity:.14}
+.cards3{max-width:1100px;margin:-52px auto 0;padding:0 24px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;position:relative;z-index:2}
+.cards3 .c{background:var(--navy2);color:#fff;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;border-right:1px solid rgba(255,255,255,.12)}
+.cards3 .c:first-child{border-radius:4px 0 0 4px}
+.cards3 .c:last-child{border-right:0;border-radius:0 4px 4px 0}
+.cards3 small{opacity:.8;display:block;font-size:13px}
+.cards3 strong{font-size:22px;display:block;margin-top:4px}
+.cards3 .ico{width:34px;height:34px;border-radius:4px;background:var(--yellow);color:var(--navy);display:grid;place-items:center;font-size:18px;font-weight:900}
+
+main{max-width:1100px;margin:30px auto 60px;padding:0 24px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:4px;padding:22px;margin-bottom:22px;box-shadow:0 1px 3px rgba(11,42,91,.05)}
+.panel h2{color:var(--navy);font-size:21px;margin-bottom:4px}
+.panel .sous{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);padding:10px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:700}
+.badge.ok{background:#e1f5ea;color:var(--ok)}
+.badge.late{background:#fde8e8;color:var(--bad)}
+.badge.nd{background:#eceff6;color:var(--muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.fraisrow{display:grid;grid-template-columns:1.2fr repeat(3,1fr) auto auto;gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
+@media(max-width:800px){.cards3{grid-template-columns:1fr}.cards3 .c{border-radius:0!important}.fraisrow{grid-template-columns:1fr 1fr}.hero h1{font-size:28px}.tab{padding:14px 10px}}
+
+/* Reçu */
+.modal{position:fixed;inset:0;background:rgba(11,42,91,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow:auto;z-index:50}
+.recu{background:#fff;width:100%;max-width:560px;padding:30px;border:2px solid var(--navy);border-radius:4px}
+.recu .tete{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--yellow);padding-bottom:12px;margin-bottom:16px}
+.recu h2{color:var(--navy);font-size:20px}
+.recu table td{border:0;padding:6px 0}
+.recu table td:first-child{color:var(--muted);width:42%}
+.recu .total{background:var(--navy);color:#fff;padding:14px;text-align:center;font-size:22px;font-weight:700;margin:16px 0;border-radius:3px}
+.recu .signe{display:flex;justify-content:space-between;margin-top:36px;font-size:13px;color:var(--muted)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:4px;z-index:99}
+
+@media print{
+  body{background:#fff}
+  body > *:not(#recuModal){display:none!important}
+  #recuModal{position:static;background:none;padding:0;display:block}
+  .recu{border:2px solid #000;max-width:none}
+  .no-print{display:none!important}
+  .recu .total{background:#fff!important;color:#000!important;border:2px solid #000}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= CONNEXION ================= -->
+<div id="vueLogin" class="login" hidden>
+  <div class="box">
+    <div class="logo" style="padding-top:0">
+      <span class="rond"><svg width="22" height="22" viewBox="0 0 24 24" fill="#ffc20e"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3zm-6 9.2V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.8l-6 3.3-6-3.3z"/></svg></span>
+      AKIRA FOUNDATION
+    </div>
+    <h2 style="color:var(--navy);margin:14px 0 6px">Suivi des frais scolaires</h2>
+    <p>Entrez votre e-mail : vous recevrez un lien magique pour vous connecter, sans mot de passe.</p>
+    <label for="email">Votre e-mail</label>
+    <input id="email" type="email" placeholder="vous@exemple.com" autocomplete="email">
+    <div style="margin-top:14px"><button class="btn" id="btnLien">Recevoir mon lien magique</button></div>
+    <div class="msg" id="msgLogin"></div>
+  </div>
+</div>
+
+<!-- ================= APPLICATION ================= -->
+<div id="vueApp" hidden>
+  <div class="topbar">
+    <span>École privée AKIRA FOUNDATION</span>
+    <span id="qui"></span>
+    <a id="btnQuitter">Se déconnecter</a>
+  </div>
+
+  <div class="nav">
+    <div class="logo">
+      <span class="rond"><svg width="22" height="22" viewBox="0 0 24 24" fill="#ffc20e"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3zm-6 9.2V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.8l-6 3.3-6-3.3z"/></svg></span>
+      AKIRA FOUNDATION
+    </div>
+    <div class="tabs">
+      <button class="tab actif" data-tab="dash">Tableau de bord</button>
+      <button class="tab" data-tab="paie">Paiements</button>
+      <button class="tab" data-tab="eleves">Élèves</button>
+      <button class="tab" data-tab="frais">Classes &amp; frais</button>
+    </div>
+  </div>
+
+  <section class="hero">
+    <svg class="cap" width="360" height="360" viewBox="0 0 24 24" fill="#fff"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3zm-6 9.2V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.8l-6 3.3-6-3.3z"/></svg>
+    <div class="in">
+      <h1>Suivi des frais scolaires, simple et clair</h1>
+      <p>Qui est à jour, qui est en retard, et combien reste à encaisser : tout sur une seule page.</p>
+      <button class="btn" id="btnHeroPaiement">Enregistrer un paiement</button>
+    </div>
+  </section>
+
+  <div class="cards3">
+    <div class="c"><div><small>Élèves inscrits</small><strong id="stEleves">0</strong></div><span class="ico">&#9786;</span></div>
+    <div class="c"><div><small>Déjà encaissé</small><strong id="stEncaisse">0</strong></div><span class="ico">&#10003;</span></div>
+    <div class="c"><div><small>Reste à encaisser</small><strong id="stReste">0</strong></div><span class="ico">!</span></div>
+  </div>
+
+  <main>
+    <!-- TABLEAU DE BORD -->
+    <div id="tab-dash">
+      <div class="panel">
+        <h2>Tableau de bord</h2>
+        <p class="sous">Choisissez un trimestre (ou tous) pour voir la situation par classe.</p>
+        <div class="grid">
+          <div><label for="fTri">Trimestre</label>
+            <select id="fTri"><option value="0">Tous les trimestres</option><option value="1">Trimestre 1</option><option value="2">Trimestre 2</option><option value="3">Trimestre 3</option></select></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Par classe</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Classe</th><th class="n">Élèves</th><th class="n">À jour</th><th class="n">En retard</th><th class="n">Attendu</th><th class="n">Encaissé</th><th class="n">Reste</th></tr></thead>
+          <tbody id="tbClasses"></tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <h2>Détail par élève</h2>
+        <div class="grid" style="margin:12px 0">
+          <div><label for="fClasse">Classe</label><select id="fClasse"></select></div>
+          <div><label for="fStatut">Situation</label>
+            <select id="fStatut"><option value="">Tous</option><option value="late">En retard</option><option value="ok">À jour</option><option value="nd">Frais non définis</option></select></div>
+          <div><label for="fNom">Chercher un nom</label><input id="fNom" placeholder="Nom de l'élève"></div>
+        </div>
+        <div class="tbl"><table>
+          <thead><tr><th>Élève</th><th>Classe</th><th class="n">Dû</th><th class="n">Payé</th><th class="n">Reste</th><th>Situation</th><th></th></tr></thead>
+          <tbody id="tbEleves"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- PAIEMENTS -->
+    <div id="tab-paie" hidden>
+      <div class="panel">
+        <h2>Enregistrer un paiement</h2>
+        <p class="sous">Choisissez l'élève, le trimestre payé, le montant et le moyen de paiement.</p>
+        <div class="grid">
+          <div><label for="pEleve">Élève</label><select id="pEleve"></select></div>
+          <div><label for="pTri">Trimestre</label><select id="pTri"><option value="1">Trimestre 1</option><option value="2">Trimestre 2</option><option value="3">Trimestre 3</option></select></div>
+          <div><label for="pMontant">Montant</label><input id="pMontant" type="number" min="1" step="any" placeholder="0"></div>
+          <div><label for="pDate">Date</label><input id="pDate" type="date"></div>
+          <div><label for="pMoyen">Moyen</label>
+            <select id="pMoyen"><option value="especes">Espèces</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="banque">Banque</option></select></div>
+          <div><label for="pNote">Note (facultatif)</label><input id="pNote" placeholder="Référence, remarque..."></div>
+        </div>
+        <div class="hint" id="pHint"></div>
+        <div style="margin-top:14px"><button class="btn" id="btnPaiement">Enregistrer le paiement</button></div>
+      </div>
+      <div class="panel">
+        <h2>Derniers paiements</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Reçu n°</th><th>Date</th><th>Élève</th><th>Classe</th><th>Trim.</th><th>Moyen</th><th class="n">Montant</th><th></th></tr></thead>
+          <tbody id="tbPaiements"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ELEVES -->
+    <div id="tab-eleves" hidden>
+      <div class="panel">
+        <h2>Ajouter un élève</h2>
+        <div class="grid">
+          <div><label for="eNom">Nom complet</label><input id="eNom" placeholder="Nom Prénom"></div>
+          <div><label for="eClasse">Classe</label><select id="eClasse"></select></div>
+          <div><label for="eTel">Téléphone du parent</label><input id="eTel" placeholder="Ex : 6 12 34 56 78"></div>
+        </div>
+        <div style="margin-top:14px"><button class="btn" id="btnEleve">Ajouter l'élève</button></div>
+      </div>
+      <div class="panel">
+        <h2>Importer depuis un tableau</h2>
+        <p class="sous">Dans Excel ou Google Sheets, copiez 3 colonnes : <strong>Nom, Classe, Téléphone</strong> (sans les titres, ou avec : ils sont ignorés). Collez ici. Les classes qui n'existent pas sont créées automatiquement.</p>
+        <textarea id="imp" placeholder="Mballa Jean&#9;6ème A&#9;677112233&#10;Nguema Marie&#9;6ème A&#9;699445566"></textarea>
+        <div style="margin-top:14px"><button class="btn" id="btnImport">Importer</button></div>
+        <div class="msg" id="msgImport"></div>
+      </div>
+      <div class="panel">
+        <h2>Liste des élèves</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Nom</th><th>Classe</th><th>Téléphone parent</th><th></th></tr></thead>
+          <tbody id="tbListeEleves"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- CLASSES & FRAIS -->
+    <div id="tab-frais" hidden>
+      <div class="panel">
+        <h2>Ajouter une classe</h2>
+        <div class="grid">
+          <div><label for="cNom">Nom de la classe</label><input id="cNom" placeholder="Ex : 6ème A"></div>
+          <div><button class="btn" id="btnClasse">Ajouter la classe</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Frais par classe et par trimestre</h2>
+        <p class="sous">Saisissez le montant à payer par élève pour chaque trimestre, puis cliquez sur Enregistrer. Laissez vide si le trimestre n'a pas de frais.</p>
+        <div id="listeFrais"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ================= REÇU ================= -->
+<div id="recuModal" class="modal" hidden>
+  <div>
+    <div class="recu" id="recuZone"></div>
+    <div class="no-print" style="text-align:center;margin-top:14px">
+      <button class="btn" id="btnImprimer">Imprimer le reçu</button>
+      <button class="btn sec" id="btnFermerRecu" style="background:#fff">Fermer</button>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+/* =====================================================
+   RÉGLAGES : à modifier avec vos propres informations
+   ===================================================== */
+const SUPABASE_URL = 'https://VOTRE-PROJET.supabase.co';   // Supabase > Project Settings > API > Project URL
+const SUPABASE_ANON_KEY = 'VOTRE_CLE_ANON_PUBLIQUE';       // Supabase > Project Settings > API > anon public key
+const ECOLE = 'AKIRA FOUNDATION';
+const DEVISE = 'FCFA';        // devise affichée
+const INDICATIF = '237';      // indicatif pays ajouté aux numéros WhatsApp sans indicatif (237 = Cameroun, 243 = RDC...)
+
+/* ===================================================== */
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const S = { classes: [], eleves: [], frais: [], paiements: [], membre: null };
+const MOYENS = { especes: 'Espèces', mpesa: 'M-Pesa', airtel: 'Airtel Money', banque: 'Banque' };
+const $ = id => document.getElementById(id);
+
+function esc(t){ return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const fmt = n => nf.format(Math.round(Number(n) || 0)) + ' ' + DEVISE;
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+const dateFr = d => d ? d.split('-').reverse().join('/') : '';
+function toast(m){ const t=$('toast'); t.textContent=m; t.hidden=false; setTimeout(()=>t.hidden=true,2600); }
+
+/* ---------- CONNEXION ---------- */
+$('btnLien').onclick = async () => {
+  const email = $('email').value.trim();
+  if (!email) { $('msgLogin').textContent = 'Entrez votre e-mail.'; return; }
+  $('msgLogin').textContent = 'Envoi en cours...';
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+  $('msgLogin').textContent = error ? 'Erreur : ' + error.message : 'Lien envoyé ! Ouvrez votre boîte mail et cliquez sur le lien (pensez aux spams).';
+};
+$('email').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLien').click(); });
+$('btnQuitter').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function demarrer(session){
+  if (!session) { $('vueApp').hidden = true; $('vueLogin').hidden = false; return; }
+  // Vérifie que la personne fait partie de l'équipe (RLS ne renvoie que sa propre ligne)
+  const { data, error } = await sb.from('equipe').select('email,nom,role').maybeSingle();
+  if (error || !data) {
+    $('vueApp').hidden = true; $('vueLogin').hidden = false;
+    $('msgLogin').innerHTML = 'Accès refusé : cet e-mail n\'est pas dans l\'équipe de l\'école. <a href="#" id="lnkSortir">Changer de compte</a>';
+    const l = $('lnkSortir'); if (l) l.onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
+    return;
+  }
+  S.membre = data;
+  $('qui').textContent = (data.nom || data.email) + ' (' + data.role + ')';
+  $('vueLogin').hidden = true; $('vueApp').hidden = false;
+  $('pDate').value = aujourdhui();
+  await charger();
+}
+sb.auth.onAuthStateChange((evt, session) => { if (evt === 'INITIAL_SESSION' || evt === 'SIGNED_IN') demarrer(session); });
+
+/* ---------- CHARGEMENT DES DONNÉES ---------- */
+async function lireTout(table, tris){
+  let out = [], from = 0;
+  while (true) {
+    let q = sb.from(table).select('*').range(from, from + 999);
+    for (const [col, asc] of tris) q = q.order(col, { ascending: asc });
+    const { data, error } = await q;
+    if (error) throw error;
+    out = out.concat(data);
+    if (data.length < 1000) break;
+    from += 1000;
+  }
+  return out;
+}
+async function charger(){
+  try {
+    [S.classes, S.eleves, S.frais, S.paiements] = await Promise.all([
+      lireTout('classes', [['nom', true]]),
+      lireTout('eleves', [['nom', true]]),
+      lireTout('frais', [['trimestre', true]]),
+      lireTout('paiements', [['numero', false]])
+    ]);
+  } catch (e) { alert('Erreur de chargement : ' + e.message); return; }
+  rendreTout();
+}
+
+/* ---------- CALCULS ---------- */
+const classeNom = id => (S.classes.find(c => c.id === id) || {}).nom || '?';
+const eleveParId = id => S.eleves.find(e => e.id === id);
+function du(classeId, tri){ return S.frais.filter(f => f.classe_id === classeId && (tri == 0 || f.trimestre == tri)).reduce((s, f) => s + Number(f.montant), 0); }
+function paye(eleveId, tri){ return S.paiements.filter(p => p.eleve_id === eleveId && (tri == 0 || p.trimestre == tri)).reduce((s, p) => s + Number(p.montant), 0); }
+function situation(e, tri){
+  const d = du(e.classe_id, tri), p = paye(e.id, tri), reste = Math.max(d - p, 0);
+  return { e, d, p, reste, statut: d === 0 ? 'nd' : (reste <= 0 ? 'ok' : 'late') };
+}
+const badge = s => s === 'ok' ? '<span class="badge ok">À jour</span>' : s === 'late' ? '<span class="badge late">En retard</span>' : '<span class="badge nd">Frais non définis</span>';
+
+/* ---------- AFFICHAGE ---------- */
+function rendreTout(){ remplirSelects(); rendreDashboard(); rendrePaiements(); rendreEleves(); rendreFrais(); majHint(); }
+
+function remplirSelects(){
+  const optC = S.classes.map(c => `<option value="${c.id}">${esc(c.nom)}</option>`).join('');
+  const vC = $('fClasse').value;
+  $('fClasse').innerHTML = '<option value="">Toutes les classes</option>' + optC; $('fClasse').value = vC;
+  const vE = $('eClasse').value; $('eClasse').innerHTML = optC || '<option value="">(créez d\'abord une classe)</option>'; if (vE) $('eClasse').value = vE;
+  const vP = $('pEleve').value;
+  let opts = '';
+  for (const c of S.classes) {
+    const el = S.eleves.filter(e => e.classe_id === c.id);
+    if (el.length) opts += `<optgroup label="${esc(c.nom)}">` + el.map(e => `<option value="${e.id}">${esc(e.nom)}</option>`).join('') + '</optgroup>';
+  }
+  $('pEleve').innerHTML = opts || '<option value="">(aucun élève)</option>'; if (vP) $('pEleve').value = vP;
+}
+
+function rendreDashboard(){
+  const tri = Number($('fTri').value);
+  const lignes = S.eleves.map(e => situation(e, tri));
+  // Cartes du haut
+  $('stEleves').textContent = nf.format(S.eleves.length);
+  $('stEncaisse').textContent = fmt(lignes.reduce((s, l) => s + l.p, 0));
+  $('stReste').textContent = fmt(lignes.reduce((s, l) => s + l.reste, 0));
+  // Par classe
+  $('tbClasses').innerHTML = S.classes.map(c => {
+    const L = lignes.filter(l => l.e.classe_id === c.id);
+    const att = L.reduce((s, l) => s + l.d, 0), enc = L.reduce((s, l) => s + l.p, 0), rst = L.reduce((s, l) => s + l.reste, 0);
+    return `<tr><td><strong>${esc(c.nom)}</strong></td><td class="n">${L.length}</td>
+      <td class="n">${L.filter(l => l.statut === 'ok').length}</td><td class="n">${L.filter(l => l.statut === 'late').length}</td>
+      <td class="n">${fmt(att)}</td><td class="n">${fmt(enc)}</td><td class="n"><strong>${fmt(rst)}</strong></td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="hint">Aucune classe pour l\'instant. Allez dans « Classes &amp; frais ».</td></tr>';
+  // Détail
+  const cl = $('fClasse').value, st = $('fStatut').value, nom = $('fNom').value.trim().toLowerCase();
+  const filtrees = lignes.filter(l => (!cl || l.e.classe_id === cl) && (!st || l.statut === st) && (!nom || l.e.nom.toLowerCase().includes(nom)));
+  $('tbEleves').innerHTML = filtrees.slice(0, 500).map(l => `<tr>
+    <td>${esc(l.e.nom)}</td><td>${esc(classeNom(l.e.classe_id))}</td>
+    <td class="n">${fmt(l.d)}</td><td class="n">${fmt(l.p)}</td><td class="n"><strong>${fmt(l.reste)}</strong></td>
+    <td>${badge(l.statut)}</td>
+    <td><div class="actions">
+      <button class="btn small" onclick="payerPour('${l.e.id}')">Payer</button>
+      ${l.reste > 0 ? `<button class="btn small wa" onclick="relancer('${l.e.id}')">Relance WhatsApp</button>` : ''}
+    </div></td></tr>`).join('') || '<tr><td colspan="7" class="hint">Aucun élève ne correspond.</td></tr>';
+  if (filtrees.length > 500) $('tbEleves').innerHTML += '<tr><td colspan="7" class="hint">Affichage limité à 500 élèves : utilisez les filtres.</td></tr>';
+}
+['fTri','fClasse','fStatut'].forEach(id => $(id).onchange = rendreDashboard);
+$('fNom').oninput = rendreDashboard;
+
+function rendrePaiements(){
+  $('tbPaiements').innerHTML = S.paiements.slice(0, 100).map(p => {
+    const e = eleveParId(p.eleve_id);
+    return `<tr><td>${String(p.numero).padStart(5, '0')}</td><td>${dateFr(p.date_paiement)}</td><td>${esc(e ? e.nom : '?')}</td>
+      <td>${esc(e ? classeNom(e.classe_id) : '')}</td><td>T${p.trimestre}</td><td>${MOYENS[p.moyen] || p.moyen}</td>
+      <td class="n"><strong>${fmt(p.montant)}</strong></td>
+      <td><div class="actions"><button class="btn small" onclick="voirRecu('${p.id}')">Reçu</button>
+      <button class="btn small danger" onclick="supprPaiement('${p.id}')">Supprimer</button></div></td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="hint">Aucun paiement enregistré.</td></tr>';
+}
+
+function rendreEleves(){
+  $('tbListeEleves').innerHTML = S.eleves.slice(0, 500).map(e => `<tr>
+    <td>${esc(e.nom)}</td><td>${esc(classeNom(e.classe_id))}</td><td>${esc(e.telephone_parent || '')}</td>
+    <td><button class="btn small danger" onclick="supprEleve('${e.id}')">Supprimer</button></td></tr>`).join('')
+    || '<tr><td colspan="4" class="hint">Aucun élève.</td></tr>';
+  if (S.eleves.length > 500) $('tbListeEleves').innerHTML += '<tr><td colspan="4" class="hint">Affichage limité aux 500 premiers élèves.</td></tr>';
+}
+
+function rendreFrais(){
+  $('listeFrais').innerHTML = S.classes.map(c => {
+    const v = t => { const f = S.frais.find(x => x.classe_id === c.id && x.trimestre === t); return f ? Number(f.montant) : ''; };
+    return `<div class="fraisrow">
+      <div><strong>${esc(c.nom)}</strong></div>
+      <div><label>Trim. 1</label><input type="number" min="0" step="any" id="f-${c.id}-1" value="${v(1)}"></div>
+      <div><label>Trim. 2</label><input type="number" min="0" step="any" id="f-${c.id}-2" value="${v(2)}"></div>
+      <div><label>Trim. 3</label><input type="number" min="0" step="any" id="f-${c.id}-3" value="${v(3)}"></div>
+      <button class="btn small" onclick="sauverFrais('${c.id}')">Enregistrer</button>
+      <button class="btn small danger" onclick="supprClasse('${c.id}')">Supprimer</button></div>`;
+  }).join('') || '<p class="hint">Ajoutez votre première classe ci-dessus.</p>';
+}
+
+/* ---------- ACTIONS : CLASSES ET FRAIS ---------- */
+$('btnClasse').onclick = async () => {
+  const nom = $('cNom').value.trim(); if (!nom) return alert('Entrez le nom de la classe.');
+  const { error } = await sb.from('classes').insert({ nom });
+  if (error) return alert(error.code === '23505' ? 'Cette classe existe déjà.' : error.message);
+  $('cNom').value = ''; toast('Classe ajoutée'); await charger();
+};
+async function supprClasse(id){
+  if (!confirm('Supprimer cette classe et ses frais ? (impossible si elle contient des élèves)')) return;
+  const { error } = await sb.from('classes').delete().eq('id', id);
+  if (error) return alert(error.code === '23503' ? 'Cette classe contient encore des élèves : supprimez-les d\'abord.' : error.message);
+  toast('Classe supprimée'); await charger();
+}
+async function sauverFrais(cid){
+  const rows = [], vides = [];
+  for (const t of [1, 2, 3]) {
+    const v = $(`f-${cid}-${t}`).value.trim();
+    if (v !== '' && Number(v) >= 0) rows.push({ classe_id: cid, trimestre: t, montant: Number(v) }); else vides.push(t);
+  }
+  if (rows.length) { const { error } = await sb.from('frais').upsert(rows, { onConflict: 'classe_id,trimestre' }); if (error) return alert(error.message); }
+  if (vides.length) { const { error } = await sb.from('frais').delete().eq('classe_id', cid).in('trimestre', vides); if (error) return alert(error.message); }
+  toast('Frais enregistrés'); await charger();
+}
+
+/* ---------- ACTIONS : ÉLÈVES ---------- */
+$('btnEleve').onclick = async () => {
+  const nom = $('eNom').value.trim(), classe_id = $('eClasse').value;
+  if (!nom || !classe_id) return alert('Entrez le nom et choisissez une classe.');
+  const { error } = await sb.from('eleves').insert({ nom, classe_id, telephone_parent: $('eTel').value.trim() });
+  if (error) return alert(error.message);
+  $('eNom').value = ''; $('eTel').value = ''; toast('Élève ajouté'); await charger();
+};
+async function supprEleve(id){
+  if (!confirm('Supprimer cet élève ET tous ses paiements ?')) return;
+  const { error } = await sb.from('eleves').delete().eq('id', id);
+  if (error) return alert(error.message);
+  toast('Élève supprimé'); await charger();
+}
+$('btnImport').onclick = async () => {
+  const txt = $('imp').value.trim();
+  if (!txt) return alert('Collez d\'abord votre tableau.');
+  const rows = [];
+  txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach((l, i) => {
+    const sep = l.includes('\t') ? '\t' : (l.includes(';') ? ';' : ',');
+    const [nom, classe, tel] = l.split(sep).map(x => (x || '').trim());
+    if (i === 0 && /^(nom|name|élève|eleve)/i.test(nom)) return; // ligne de titres
+    if (nom && classe) rows.push({ nom, classe, tel: tel || '' });
+  });
+  if (!rows.length) return alert('Aucune ligne valide. Il faut au moins : Nom, Classe.');
+  $('msgImport').textContent = 'Import en cours...';
+  try {
+    const map = new Map(S.classes.map(c => [c.nom.toLowerCase(), c.id]));
+    const nouvelles = new Map();
+    rows.forEach(r => { const k = r.classe.toLowerCase(); if (!map.has(k) && !nouvelles.has(k)) nouvelles.set(k, r.classe); });
+    if (nouvelles.size) {
+      const { data, error } = await sb.from('classes').insert([...nouvelles.values()].map(nom => ({ nom }))).select();
+      if (error) throw error;
+      data.forEach(c => map.set(c.nom.toLowerCase(), c.id));
+    }
+    const lignes = rows.map(r => ({ nom: r.nom, classe_id: map.get(r.classe.toLowerCase()), telephone_parent: r.tel }));
+    for (let i = 0; i < lignes.length; i += 500) {
+      const { error } = await sb.from('eleves').insert(lignes.slice(i, i + 500));
+      if (error) throw error;
+    }
+    $('imp').value = '';
+    $('msgImport').textContent = `${lignes.length} élève(s) importé(s), ${nouvelles.size} classe(s) créée(s).`;
+    await charger();
+  } catch (e) { $('msgImport').textContent = 'Erreur : ' + e.message; }
+};
+
+/* ---------- ACTIONS : PAIEMENTS ---------- */
+function majHint(){
+  const id = $('pEleve').value, tri = Number($('pTri').value), e = eleveParId(id);
+  if (!e) { $('pHint').textContent = ''; return; }
+  const l = situation(e, tri);
+  $('pHint').textContent = l.d ? `Trimestre ${tri} : dû ${fmt(l.d)}, déjà payé ${fmt(l.p)}, reste ${fmt(l.reste)}.` : `Aucun frais défini pour la classe ${classeNom(e.classe_id)} au trimestre ${tri}.`;
+}
+$('pEleve').onchange = majHint; $('pTri').onchange = majHint;
+
+$('btnPaiement').onclick = async () => {
+  const eleve_id = $('pEleve').value, montant = Number($('pMontant').value);
+  if (!eleve_id) return alert('Choisissez un élève.');
+  if (!(montant > 0)) return alert('Entrez un montant supérieur à 0.');
+  const { data, error } = await sb.from('paiements').insert({
+    eleve_id, trimestre: Number($('pTri').value), montant,
+    date_paiement: $('pDate').value || aujourdhui(), moyen: $('pMoyen').value, note: $('pNote').value.trim() || null
+  }).select().single();
+  if (error) return alert(error.message);
+  $('pMontant').value = ''; $('pNote').value = '';
+  toast('Paiement enregistré'); await charger(); voirRecu(data.id);
+};
+async function supprPaiement(id){
+  if (!confirm('Supprimer ce paiement ?')) return;
+  const { error } = await sb.from('paiements').delete().eq('id', id);
+  if (error) return alert(error.message);
+  toast('Paiement supprimé'); await charger();
+}
+function payerPour(eleveId){
+  allerOnglet('paie'); $('pEleve').value = eleveId;
+  const e = eleveParId(eleveId), tri = Number($('fTri').value) || 1; $('pTri').value = tri; majHint(); $('pMontant').focus();
+}
+
+/* ---------- REÇU ---------- */
+function voirRecu(id){
+  const p = S.paiements.find(x => x.id === id); if (!p) return;
+  const e = eleveParId(p.eleve_id) || { nom: '?', classe_id: null };
+  const dTri = du(e.classe_id, p.trimestre);
+  const dejaApres = S.paiements.filter(x => x.eleve_id === p.eleve_id && x.trimestre === p.trimestre && x.numero <= p.numero).reduce((s, x) => s + Number(x.montant), 0);
+  const solde = Math.max(dTri - dejaApres, 0);
+  $('recuZone').innerHTML = `
+    <div class="tete"><div><h2>${esc(ECOLE)}</h2><div class="hint">Reçu de paiement - frais scolaires</div></div>
+      <div style="text-align:right"><strong>Reçu n° ${String(p.numero).padStart(5, '0')}</strong><div class="hint">${dateFr(p.date_paiement)}</div></div></div>
+    <table>
+      <tr><td>Élève</td><td><strong>${esc(e.nom)}</strong></td></tr>
+      <tr><td>Classe</td><td>${esc(classeNom(e.classe_id))}</td></tr>
+      <tr><td>Trimestre payé</td><td>Trimestre ${p.trimestre}</td></tr>
+      <tr><td>Moyen de paiement</td><td>${MOYENS[p.moyen] || esc(p.moyen)}</td></tr>
+      ${p.note ? `<tr><td>Note</td><td>${esc(p.note)}</td></tr>` : ''}
+    </table>
+    <div class="total">Montant reçu : ${fmt(p.montant)}</div>
+    <table>
+      <tr><td>Frais du trimestre ${p.trimestre}</td><td>${fmt(dTri)}</td></tr>
+      <tr><td>Total payé (après ce reçu)</td><td>${fmt(dejaApres)}</td></tr>
+      <tr><td>Solde restant</td><td><strong>${fmt(solde)}</strong></td></tr>
+    </table>
+    <div class="signe"><span>Signature du parent</span><span>Cachet et signature de l'école</span></div>`;
+  $('recuModal').hidden = false;
+}
+$('btnFermerRecu').onclick = () => $('recuModal').hidden = true;
+$('btnImprimer').onclick = () => window.print();
+
+/* ---------- RELANCE WHATSAPP ---------- */
+function relancer(eleveId){
+  const e = eleveParId(eleveId); if (!e) return;
+  const tri = Number($('fTri').value), l = situation(e, tri);
+  let tel = (e.telephone_parent || '').replace(/[^\d+]/g, '');
+  if (!tel) return alert('Pas de numéro de téléphone pour cet élève.');
+  if (tel.startsWith('+')) tel = tel.slice(1);
+  else if (tel.startsWith('00')) tel = tel.slice(2);
+  else { tel = tel.replace(/^0+/, ''); if (!tel.startsWith(INDICATIF)) tel = INDICATIF + tel; }
+  const periode = tri ? `du trimestre ${tri}` : 'de l\'année';
+  const msg = `Bonjour, ici ${ECOLE}. Il reste ${fmt(l.reste)} à régler pour les frais scolaires ${periode} de ${e.nom} (${classeNom(e.classe_id)}). Merci de passer à la comptabilité ou de nous contacter. Si vous avez déjà payé, merci d'ignorer ce message.`;
+  window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent(msg), '_blank');
+}
+
+/* ---------- ONGLETS ---------- */
+function allerOnglet(nom){
+  ['dash', 'paie', 'eleves', 'frais'].forEach(n => $('tab-' + n).hidden = n !== nom);
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('actif', b.dataset.tab === nom));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => allerOnglet(b.dataset.tab));
+$('btnHeroPaiement').onclick = () => allerOnglet('paie');
+</script>
+</body>
+</html>
